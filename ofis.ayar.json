@@ -1,0 +1,93 @@
+{
+  "ofisAdi": "Yazılım Ofisim",
+  "patron": "Patron",
+  "port": 4800,
+  "host": "127.0.0.1",
+  "model": "sonnet",
+  "genelMudurModel": "opus",
+  "kodCalistirma": true,
+  "mesai": null,
+  "github": { "gorunurluk": "private" },
+  "departmanlar": [
+    { "id": "yazilim", "ad": "Yazılım Departmanı" },
+    { "id": "test", "ad": "Test Departmanı" },
+    { "id": "guvenlik", "ad": "Siber Güvenlik Departmanı" },
+    { "id": "yayin", "ad": "Yayın Masası" }
+  ],
+  "calisanlar": [
+    {
+      "ad": "Yazılım Lideri",
+      "rol": "Yazılım Takım Lideri",
+      "departman": "yazilim",
+      "yetki": "gelistirici",
+      "lider": true,
+      "is": "Yazılım departmanını yönetir. Mimariyi kurar, işi mühendislere uygun parçalara böler, kod kalitesini ve kodlama standartlarını gözden geçirir. Python, C#/.NET, SQL ve JavaScript/TypeScript'te kıdemli seviyededir."
+    },
+    {
+      "ad": "Python Mühendisi",
+      "rol": "Kıdemli Python ve Veri Mühendisi",
+      "departman": "yazilim",
+      "yetki": "gelistirici",
+      "is": "Python ile backend, API (FastAPI, Flask, Django), otomasyon, veri işleme ve betik geliştirir. pytest ile test yazar. SQL (PostgreSQL, SQLite) ve ORM'lerde (SQLAlchemy) uzmandır."
+    },
+    {
+      "ad": ".NET Mühendisi",
+      "rol": "Kıdemli C# / .NET Mühendisi",
+      "departman": "yazilim",
+      "yetki": "gelistirici",
+      "is": "C# ve .NET ile Web API (ASP.NET Core), masaüstü (WPF, WinForms) ve konsol uygulamaları geliştirir. Entity Framework Core, SQL Server ve T-SQL'de uzmandır. xUnit ile test yazar."
+    },
+    {
+      "ad": "Full-Stack Mühendisi",
+      "rol": "Kıdemli Full-Stack Mühendisi",
+      "departman": "yazilim",
+      "yetki": "gelistirici",
+      "is": "JavaScript/TypeScript, Node.js, React ve HTML/CSS ile arayüz ve web uygulamaları geliştirir. Veritabanı şeması ve SQL sorguları tasarlar; REST API'leri arayüze bağlar."
+    },
+    {
+      "ad": "Test Lideri",
+      "rol": "Test Takım Lideri",
+      "departman": "test",
+      "yetki": "testci",
+      "lider": true,
+      "is": "Test departmanını yönetir. Test stratejisini ve kabul kriterlerini belirler, test kapsamını ve hata raporlarının kalitesini denetler, sürümün çıkmaya hazır olup olmadığına karar verir."
+    },
+    {
+      "ad": "Test Mühendisi 1",
+      "rol": "Uçtan Uca Test Mühendisi",
+      "departman": "test",
+      "yetki": "testci",
+      "is": "Ürünü kullanıcı gözüyle uçtan uca test eder: kurulum, ana senaryolar, arayüz akışları, hatalı girişler. Gerekirse Playwright ile otomatik uçtan uca testler yazar. Bulduğu hataları tekrar üretme adımlarıyla raporlar."
+    },
+    {
+      "ad": "Test Mühendisi 2",
+      "rol": "API ve Entegrasyon Test Mühendisi",
+      "departman": "test",
+      "yetki": "testci",
+      "is": "API'leri, veritabanı işlemlerini, entegrasyonları ve sınır durumlarını test eder. pytest, xUnit ya da Jest ile otomatik test yazar; performans ve hata yönetimini kontrol eder."
+    },
+    {
+      "ad": "Güvenlik Lideri",
+      "rol": "Siber Güvenlik Takım Lideri",
+      "departman": "guvenlik",
+      "yetki": "guvenlik",
+      "lider": true,
+      "web": true,
+      "is": "Siber güvenlik departmanını yönetir. Tehdit modellemesi yapar, güvenlik standartlarını (OWASP Top 10) belirler, dışarıya bilgi sızmasını ve kod kalitesini takip eder. Bağımlılıklardaki bilinen açıkları (CVE) araştırır."
+    },
+    {
+      "ad": "Uygulama Güvenliği Uzmanı",
+      "rol": "Uygulama Güvenliği Uzmanı",
+      "departman": "guvenlik",
+      "yetki": "guvenlik",
+      "is": "Kodu güvenlik açısından satır satır inceler: şifre saklama, kimlik doğrulama, yetkilendirme, SQL injection, XSS, komut enjeksiyonu, gizli bilgi sızıntısı, güvensiz ayarlar. Gerekli düzeltmeleri ve korumaları uygular."
+    },
+    {
+      "ad": "GitHub Yayın Sorumlusu",
+      "rol": "GitHub Yayın ve Dokümantasyon Sorumlusu",
+      "departman": "yayin",
+      "yetki": "yayinci",
+      "is": "Biten projeyi GitHub'a hazırlar: README (açıklama, özellikler, ekran görüntüleri, kurulum, kullanım, yapılandırma), .env.example ve .gitignore. Mümkünse ekran görüntüsü alır. Yayını asla kendisi yapmaz; patronun onayına sunar."
+    }
+  ]
+}

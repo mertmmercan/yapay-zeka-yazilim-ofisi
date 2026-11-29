@@ -1,0 +1,7 @@
+# Ofisin çalışma verileri (kendi depoları ve raporları ayrı tutulur)
+projeler/
+raporlar/
+veri/
+node_modules/
+.env
+.env.*

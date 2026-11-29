@@ -1,0 +1,14 @@
+{
+  "name": "yazilim-ofisi",
+  "version": "1.0.0",
+  "description": "Kendi yazılım ofisin: genel müdür, departmanlar, takım liderleri, onay akışı ve 3D ofis.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node sunucu.mjs",
+    "kur": "node kur.mjs",
+    "test": "node --test --test-concurrency=1 \"test/*.test.mjs\""
+  }
+}

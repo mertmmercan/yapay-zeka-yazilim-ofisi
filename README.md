@@ -1,0 +1,81 @@
+# Yazılım Ofisi
+
+Kendi bilgisayarında çalışan, 3D ofis görünümlü bir yapay zeka yazılım ekibi. İş emrini sen yazarsın, **Genel Müdür** işi departmanlara dağıtır, **son onay her zaman sendedir**.
+
+[kendi-ofisini-kur](https://github.com/yapayzekaofisi/kendi-ofisini-kur) projesinin mantığı ve 3D ofisi üzerine kuruldu (MIT).
+
+## Ekip
+
+| Departman | Çalışanlar |
+|---|---|
+| Yönetim | Genel Müdür (planlar, dağıtır, toplantıyı özetler; kod yazmaz) |
+| Yazılım Departmanı | **Yazılım Lideri**, Python Mühendisi, .NET Mühendisi, Full-Stack Mühendisi |
+| Test Departmanı | **Test Lideri**, Test Mühendisi 1 (uçtan uca), Test Mühendisi 2 (API / entegrasyon) |
+| Siber Güvenlik Departmanı | **Güvenlik Lideri**, Uygulama Güvenliği Uzmanı |
+| Yayın Masası | GitHub Yayın Sorumlusu |
+
+Kalın yazılanlar takım lideridir. Ekip `ofis.ayar.json` dosyasından değiştirilir. Çalışan ekleyip çıkarabilir, adlarını ve modellerini değiştirebilirsin. Her çalışanın iş tanımı `calisanlar/<id>/CLAUDE.md` dosyasındadır ve zenginleştirilebilir.
+
+## Akış
+
+```
+Sen: iş emri  ──►  Genel Müdür planlar  ──►  ✋ SENİN ONAYIN  ──►  Yazılım → Test → Güvenlik (her adım yerel commit)
+                                                                        │
+              test/güvenlik bulguları  ◄────────────────────────────────┘
+                       │
+                       ▼
+           Düzeltme işi (Yazılım düzeltir, bulan ekip doğrular)  ──►  ✋ SENİN ONAYIN  ──►  ...
+
+Liderler toplantısı: 3 takım lideri 2 tur konuşur → Genel Müdür özetler → öneriler yeni iş olur → ✋ SENİN ONAYIN
+GitHub yayını: Yayın Sorumlusu README/kurulum hazırlar → ofis gizli bilgi taraması yapar → ✋ SENİN ONAYIN → GitHub
+```
+
+- **Plan onayı:** Genel müdürün planı (kim, ne yapacak, paket kurulacak mı) önce sana gelir. *Onayla*, *Revize iste* (genel müdür notuna göre yeniden planlar) ya da *Reddet* seçebilirsin.
+- **Paket kurulumu** (pip/npm/NuGet) ayrıca işaretlenir. Kutunun işaretini kaldırırsan paket kurulmadan çalışılır.
+- **Doğrudan görev:** "Kim yapsın" listesinden bir çalışan seçersen görev plansız ve doğrudan ona gider. Bunu sen verdiğin için ayrıca onay istenmez.
+- **Projeler** `projeler/<proje>/` altındadır. Her biri kendi git deposudur ve her adım ayrı bir commit olarak kaydedilir. Bir değişikliği geri almak istersen `git log` ile commit'i bulup `git revert` yapabilirsin.
+- **Raporlar** `raporlar/<proje>/gorev-<no>/` altındadır, panelde "Rapor" bağlantısıyla açılır.
+
+## Güvenlik: kim neyi yapamaz?
+
+- **Hiçbir yapay zeka çalışanı** `git push`, `git commit`, `gh`, `curl`, `ssh` gibi komutları çalıştıramaz. Yayın da yapamaz. Bunlar yasak listesindedir ve izin listesinde olmayan her şey sorulmadan reddedilir.
+- Dosya araçları **sadece proje klasöründe** çalışır (`--restricted`).
+- Toplantıda liderler **sadece okur**.
+- Ortamdaki API anahtarları agent'lara geçmez. Ofis Claude aboneliğinle çalışır, ücretli API kullanmaz.
+- Projelere otomatik olarak `.gitignore` (`.env`, anahtar dosyaları, veritabanları) ve `.env.example` eklenir. `.gitignore` bozulursa ofis onu geri koyar. `.env` dosyaları asla commit'lenmez.
+- **GitHub'a yayın:** geçmişi olmayan tek bir temiz commit hazırlanır ve içindeki her dosya taranır: API anahtarı, token, şifre, bağlantı dizesi, özel anahtar, `.env`, `.db` gibi dosyalar. Bir sorun bulunursa yayın **engellenir** ve Güvenlik departmanına düzeltme işi açılır (yine onayına gelir). Temizse, gidecek dosya listesini ve README'yi görüp onaylarsın. Gönderilen commit tam olarak onayladığın commit'tir.
+
+> **Dürüst not:** Yazılım ve test çalışanları kodu çalıştırıp test edebilir (`python`, `pytest`, `dotnet`, `node`, `npm test`). Çalışan kod bilgisayarında senin kullanıcı yetkinle çalışır. Bu yüzden planlar önce onayına gelir. İstersen `ofis.ayar.json` içinde `"kodCalistirma": false` yaparak kod çalıştırmayı tamamen kapatabilirsin.
+
+## Çalıştırma
+
+```powershell
+cd C:\Users\mertm\projects\yazilim-ofisi
+npm start
+```
+
+Tarayıcıda **http://127.0.0.1:4800** adresini aç. Ofisi kapatmak için terminalde `Ctrl+C`. Testleri çalıştırmak için `npm test` yazabilirsin.
+
+### GitHub'a yayın için bir kerelik kurulum
+
+```powershell
+winget install GitHub.cli
+gh auth login
+```
+
+Sonra ofisi yeniden başlat. Panelde "GitHub: <kullanıcı> olarak bağlı" yazar. Depolar varsayılan olarak **gizli (private)** açılır. Herkese açık yayın için onay ekranında ayrıca seçmen ve teyit etmen gerekir.
+
+## Ayarlar (ofis.ayar.json)
+
+| Alan | Ne işe yarar |
+|---|---|
+| `model` / `genelMudurModel` | Çalışanların ve genel müdürün modeli (`sonnet`, `opus`, `haiku`). Çalışan bazında `"model"` da verilebilir. |
+| `kodCalistirma` | `false` olursa hiçbir çalışan kod çalıştıramaz. |
+| `github.gorunurluk` | Yeni depoların varsayılanı: `private` ya da `public`. |
+| `departmanlar` | Departman listesi. Her departman 3D ofiste ayrı bir odadır. |
+| `calisanlar[].yetki` | `gelistirici`, `testci`, `guvenlik`, `yayinci`: çalışanın hangi araçları kullanabileceğini belirler. |
+| `calisanlar[].lider` | Takım lideri. Her departmanda en çok bir tane olabilir. |
+| `calisanlar[].web` | İnternette arama ve sayfa okuma izni (varsayılan olarak sadece Güvenlik Lideri'nde açık, CVE araştırması için). |
+| `mesai` | Örneğin `{"baslangic":"09:00","bitis":"18:00"}`. Mesai dışında boştaki çalışanlar 3D ofiste dinlenmeye gider. |
+
+Görevler sırayla, tek tek çalışır ve her biri Claude aboneliğinin limitinden kullanır.

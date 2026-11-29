@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yazılım Ofisi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322252b'/%3E%3Cpath d='M24 22l-10 10 10 10M40 22l10 10-10 10' stroke='%23e2b15b' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/ofis3d.css">
+<style>
+  :root {
+    --zemin: #f3f2ef; --kart: #ffffff; --cizgi: #e3e1dc; --metin: #1f2125; --soluk: #6b6f76;
+    --vurgu: #a8761f; --vurgu-zemin: #f6ead2; --etiket-zemin: rgba(255,255,255,.86);
+    --mavi: #2f7fd8; --amber: #b87d0c; --yesil: #2e9b52; --kirmizi: #d4483a; --mor: #7b5cc4;
+    --golge: 0 1px 2px rgba(20,22,26,.05), 0 8px 24px rgba(20,22,26,.06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --zemin: #15171a; --kart: #1d2024; --cizgi: #2c3036; --metin: #eceae6; --soluk: #9aa0a8;
+      --vurgu: #e2b15b; --vurgu-zemin: #3a3121; --etiket-zemin: rgba(29,32,36,.84);
+      --mavi: #5aa2ff; --amber: #f2b33d; --yesil: #4cc26a; --kirmizi: #ef6a5c; --mor: #a68bef;
+      --golge: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--zemin); color: var(--metin); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, select, textarea, input { font: inherit; color: inherit; }
+  a { color: var(--vurgu); }
+
+  .ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--cizgi); background: var(--kart); }
+  .ust h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .ust p { margin: 0; color: var(--soluk); font-size: 13px; }
+  .ust-sag { display: flex; align-items: center; gap: 14px; }
+  .rozet { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--soluk); white-space: nowrap; }
+  .rozet::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--soluk); }
+  .rozet[data-hal="canli"]::before { background: var(--yesil); box-shadow: 0 0 0 3px color-mix(in srgb, var(--yesil) 22%, transparent); }
+  .rozet[data-hal="kopuk"]::before { background: var(--kirmizi); }
+  .onay-sayac { display: none; padding: 3px 10px; border-radius: 999px; background: var(--amber); color: #1b1404; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+  .onay-sayac.var { display: inline-block; }
+
+  .uyari { margin: 12px 20px 0; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--kirmizi) 12%, var(--kart)); border: 1px solid color-mix(in srgb, var(--kirmizi) 35%, transparent); font-size: 14px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--zemin); padding: 1px 6px; border-radius: 5px; }
+
+  .duzen { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; padding: 16px 20px 24px; align-items: start; }
+  .sahne-kap { position: sticky; top: 16px; }
+  .ofis3d { position: relative; height: calc(100vh - 110px); min-height: 420px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--kart) 70%, var(--zemin)), var(--zemin)); border: 1px solid var(--cizgi); box-shadow: var(--golge); }
+  .sahne-hata { position: absolute; inset: auto 16px 16px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--kart); border: 1px solid var(--cizgi); color: var(--soluk); font-size: 13.5px; }
+
+  .yan { display: grid; gap: 16px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 16px; box-shadow: var(--golge); }
+  .kart h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; letter-spacing: .01em; display: flex; align-items: center; gap: 8px; }
+  .kart.onaylar { border-color: color-mix(in srgb, var(--amber) 55%, var(--cizgi)); }
+  textarea, input[type=text], select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--cizgi); background: var(--zemin); }
+  textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+  textarea:focus, select:focus, input:focus, button:focus-visible { outline: 2px solid color-mix(in srgb, var(--vurgu) 60%, transparent); outline-offset: 1px; }
+  .alan { display: grid; gap: 4px; margin: 0 0 10px; }
+  .alan > span { color: var(--soluk); font-size: 13px; }
+  .ana { width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: var(--metin); color: var(--kart); font-weight: 600; cursor: pointer; }
+  .ana:disabled, .btn:disabled { opacity: .55; cursor: default; }
+  .btn { padding: 6px 11px; border-radius: 9px; border: 1px solid var(--cizgi); background: transparent; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover:not(:disabled) { border-color: var(--metin); }
+  .btn.onay { background: var(--yesil); border-color: var(--yesil); color: #fff; font-weight: 650; }
+  .btn.tehlike:hover:not(:disabled) { border-color: var(--kirmizi); color: var(--kirmizi); }
+  .butonlar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .form-mesaj { margin: 8px 0 0; min-height: 1.2em; font-size: 13px; color: var(--soluk); }
+  .form-mesaj.hata { color: var(--kirmizi); }
+  .soluk { color: var(--soluk); font-size: 13.5px; margin: 0; }
+
+  .liste { list-style: none; margin: 0; padding: 0; }
+  .oge { padding: 12px 0; border-top: 1px solid var(--cizgi); }
+  .oge:first-child { border-top: 0; padding-top: 2px; }
+  .oge-ust { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--soluk); flex-wrap: wrap; }
+  .oge-metin { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .durum { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--zemin); color: var(--soluk); }
+  .durum.calisiyor, .durum.toplantida, .durum.taraniyor, .durum.yayinlaniyor { background: color-mix(in srgb, var(--mavi) 15%, transparent); color: var(--mavi); }
+  .durum.planlaniyor, .durum.sirada, .durum.onaylandi, .durum.yayin-onaylandi { background: color-mix(in srgb, var(--soluk) 15%, transparent); }
+  .durum.onay-bekliyor, .durum.yayin-onayi-bekliyor { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+  .durum.bitti, .durum.yayinlandi { background: color-mix(in srgb, var(--yesil) 15%, transparent); color: var(--yesil); }
+  .durum.hata, .durum.engellendi { background: color-mix(in srgb, var(--kirmizi) 14%, transparent); color: var(--kirmizi); }
+  .tur { padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--vurgu-zemin); color: var(--vurgu); }
+  .adimlar { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+  .adimlar li { display: grid; grid-template-columns: 12px 1fr; gap: 7px; align-items: start; }
+  .adimlar .kim { font-weight: 600; }
+  .adimlar .dep { color: var(--soluk); font-weight: 400; }
+  .adimlar a { font-weight: 600; text-decoration: none; }
+  .adimlar details summary { cursor: pointer; color: var(--soluk); }
+  .adimlar .gorev-yazi { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 0; }
+  .nokta { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--cizgi); }
+  .nokta.calisiyor { background: var(--mavi); } .nokta.bitti { background: var(--yesil); } .nokta.hata { background: var(--kirmizi); }
+  .etiketler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .etiket { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--cizgi); color: var(--soluk); }
+  .etiket.kirmizi { border-color: color-mix(in srgb, var(--kirmizi) 45%, transparent); color: var(--kirmizi); }
+  .etiket.amber { border-color: color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber); }
+  .etiket.yesil { border-color: color-mix(in srgb, var(--yesil) 45%, transparent); color: var(--yesil); }
+  .kutu { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--zemin); font-size: 13px; }
+  .kutu.kirmizi { background: color-mix(in srgb, var(--kirmizi) 10%, var(--kart)); }
+  .kutu.yesil { background: color-mix(in srgb, var(--yesil) 10%, var(--kart)); }
+  .kutu ul { margin: 4px 0 0; padding-left: 18px; }
+  .plan { margin: 6px 0 0; font-size: 13.5px; }
+  .hata-yazi { margin: 6px 0 0; font-size: 13px; color: var(--kirmizi); overflow-wrap: anywhere; }
+  .onay-satir { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+  .onay-satir input { width: auto; }
+  .dosyalar { max-height: 220px; overflow: auto; margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .ikili { display: grid; grid-template-columns: 1fr 130px; gap: 8px; }
+  .proje-adi { font-weight: 650; }
+  .gunluk { max-height: 240px; overflow: auto; font-size: 12.5px; display: grid; gap: 5px; }
+  .gunluk time { color: var(--soluk); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .gunluk b { font-weight: 600; }
+  .revize { margin-top: 8px; }
+  .revize textarea { min-height: 70px; }
+
+  @media (max-width: 1000px) {
+    .duzen { grid-template-columns: 1fr; padding: 12px 16px 24px; }
+    .sahne-kap { position: static; }
+    .ofis3d { height: 56vh; min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<header class="ust">
+  <div>
+    <h1 id="ofisAdi">Yazılım Ofisi</h1>
+    <p>İş emrini ver, genel müdür departmanlara dağıtsın. Son onay her zaman sende.</p>
+  </div>
+  <div class="ust-sag">
+    <a id="onaySayac" class="onay-sayac" href="#onaylar">0 onay bekliyor</a>
+    <span id="baglanti" class="rozet">Bağlanıyor…</span>
+  </div>
+</header>
+<div id="uyari" class="uyari" hidden>
+  <b>Claude Code bulunamadı.</b> Ofis açık ama görevler çalışmaz. <code>npm install -g @anthropic-ai/claude-code</code> ile kur, terminalde <code>claude</code> yazıp hesabınla giriş yap, sonra ofisi yeniden başlat.
+</div>
+<main class="duzen">
+  <section class="sahne-kap" aria-label="3D ofis">
+    <div id="ofis3d" class="ofis3d"></div>
+    <p id="sahneHata" class="sahne-hata" hidden>3D görünüm bu tarayıcıda açılamadı. Panelden çalışmaya devam edebilirsin.</p>
+  </section>
+  <aside class="yan">
+    <section id="onaylar" class="kart onaylar" aria-labelledby="onayBaslik" hidden>
+      <h2 id="onayBaslik">Onayını bekleyenler</h2>
+      <ol id="onayListesi" class="liste"></ol>
+    </section>
+
+    <form id="gorevFormu" class="kart">
+      <h2>Yeni iş emri</h2>
+      <label class="alan"><span>Proje</span>
+        <select id="proje"></select>
+      </label>
+      <label class="alan" id="yeniProjeAlan" hidden><span>Yeni projenin adı</span>
+        <input id="yeniProje" type="text" maxlength="60" placeholder="Örnek: Stok Takip API">
+      </label>
+      <label class="alan"><span>Kim yapsın</span>
+        <select id="hedef"><option value="otomatik">Genel müdür planlasın (önerilen)</option></select>
+      </label>
+      <label class="alan"><span>İş emri</span>
+        <textarea id="metin" maxlength="20000" required placeholder="Örnek: Python ve FastAPI ile bir stok takip API'si yaz. Ürün ekleme, güncelleme, listeleme olsun; veritabanı SQLite. Testleri yazılsın, güvenlik incelemesi yapılsın."></textarea>
+      </label>
+      <button id="gonder" class="ana" type="submit">İş emrini ver</button>
+      <p id="formMesaj" class="form-mesaj" role="status"></p>
+    </form>
+
+    <section class="kart" aria-labelledby="projeBaslik">
+      <h2 id="projeBaslik">Projeler</h2>
+      <p id="githubDurum" class="soluk"></p>
+      <ol id="projeListesi" class="liste"></ol>
+    </section>
+
+    <section class="kart" aria-labelledby="gorevBaslik">
+      <h2 id="gorevBaslik">Görevler</h2>
+      <p id="gorevYok" class="soluk">Henüz görev yok.</p>
+      <ol id="gorevler" class="liste"></ol>
+    </section>
+
+    <section class="kart" aria-labelledby="gunlukBaslik">
+      <h2 id="gunlukBaslik">Canlı günlük</h2>
+      <ol id="gunluk" class="liste gunluk"></ol>
+    </section>
+  </aside>
+</main>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
+<script type="module" src="/panel.js"></script>
+</body>
+</html>
