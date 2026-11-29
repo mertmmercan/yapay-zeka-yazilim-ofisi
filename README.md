@@ -2,8 +2,6 @@
 
 Kendi bilgisayarında çalışan, 3D ofis görünümlü bir yapay zeka yazılım ekibi. İş emrini sen yazarsın, **Genel Müdür** işi departmanlara dağıtır, **son onay her zaman sendedir**.
 
-İş akışı fikri [kendi-ofisini-kur](https://github.com/yapayzekaofisi/kendi-ofisini-kur) projesinden (MIT) alındı; 3D plaza ofisi bu projeye özeldir.
-
 ## Ekran görüntüleri
 
 ![3D ofis ve onay bekleyen işler](docs/ekran-goruntuleri/ofis.png)
