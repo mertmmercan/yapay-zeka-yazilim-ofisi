@@ -103,6 +103,50 @@ test('doğrudan bir çalışana verilen görev plansız çalışır', async () =
   } finally { geri(); o.sil(); }
 });
 
+test('iş bitince yayın kendiliğinden başlamaz, patrona sorulur; hayır / bir daha sorma / evet', async () => {
+  const o = geciciOfis();
+  const geri = ortam({ SAHTE_RAPOR: 'tamam', SAHTE_YAZ: undefined });
+  try {
+    const kutu = kutuKur(o);
+    const g1 = kutu.olustur({ metin: 'a', hedef: 'python-muhendisi', yeniProje: 'Soru' });
+    await bosBekle(kutu);
+    const s1 = kutu.bul(g1.takip[0]);
+    assert.equal(s1.tur, 'yayin-sorusu');
+    assert.equal(s1.durum, 'yayin-sorusu');
+    assert.ok(!kutu.liste().some(x => x.tur === 'yayin'), 'sormadan yayın hazırlığı başlamamalı');
+
+    kutu.reddet(s1.id);
+    assert.equal(s1.cevap, 'hayir');
+    const g2 = kutu.olustur({ metin: 'b', hedef: 'python-muhendisi', proje: 'soru' });
+    await bosBekle(kutu);
+    const s2 = kutu.bul(g2.takip[0]);
+    assert.equal(s2.durum, 'yayin-sorusu', '"hayır" sonrası bir sonraki işte yine sorulur');
+
+    // Soru beklerken yeni iş biterse ikinci soru açılmaz.
+    const g3 = kutu.olustur({ metin: 'c', hedef: 'python-muhendisi', proje: 'soru' });
+    await bosBekle(kutu);
+    assert.equal(g3.takip, undefined);
+
+    kutu.reddet(s2.id, { birDahaSorma: true });
+    assert.equal(o.projeler.bul('soru').yayinSorma, true);
+    const g4 = kutu.olustur({ metin: 'd', hedef: 'python-muhendisi', proje: 'soru' });
+    await bosBekle(kutu);
+    assert.equal(g4.takip, undefined, '"bir daha sorma" sonrası sorulmaz');
+
+    kutu.projeAyari('soru', { yayinSorma: false });
+    const g5 = kutu.olustur({ metin: 'e', hedef: 'python-muhendisi', proje: 'soru' });
+    await bosBekle(kutu);
+    const s5 = kutu.bul(g5.takip[0]);
+    kutu.onayla(s5.id, { repo: 'soru-repo' });
+    assert.equal(s5.cevap, 'evet');
+    const y = kutu.bul(s5.takip[0]);
+    assert.equal(y.tur, 'yayin');
+    assert.equal(y.yayin.repo, 'soru-repo');
+    await bosBekle(kutu);
+    assert.equal(y.durum, 'yayin-onayi-bekliyor', 'evet sonrası da GitHub\'a gönderim ayrıca onay bekler');
+  } finally { geri(); o.sil(); }
+});
+
 test('liderler toplantısı: liderler iki tur konuşur, öneriler onay bekleyen işe döner', async () => {
   const o = geciciOfis();
   const geri = ortam({ SAHTE_TOPLANTI: 'Testler eksik.', SAHTE_OZET: '{"saglik":"orta","ozet":"Test kapsamı düşük.","oneriler":[{"birim":"test-lideri","gorev":"Test kapsamını %80e çıkar"}]}' });

@@ -27,8 +27,11 @@ Sen: iş emri  ──►  Genel Müdür planlar  ──►  ✋ SENİN ONAYIN  �
            Düzeltme işi (Yazılım düzeltir, bulan ekip doğrular)  ──►  ✋ SENİN ONAYIN  ──►  ...
 
 Liderler toplantısı: 3 takım lideri 2 tur konuşur → Genel Müdür özetler → öneriler yeni iş olur → ✋ SENİN ONAYIN
+İş bitti, bekleyen düzeltme yok  ──►  ✋ "GitHub'a yayınlansın mı?" (Evet / Hayır / Bu proje için bir daha sorma)
 GitHub yayını: Yayın Sorumlusu README/kurulum hazırlar → ofis gizli bilgi taraması yapar → ✋ SENİN ONAYIN → GitHub
 ```
+
+- **Hiçbir proje kendiliğinden yayınlanmaz.** Bir projedeki iş bittiğinde ofis sana sorar. "Evet" dersen sadece yayın hazırlığı başlar, GitHub'a gönderim için ayrıca onay verirsin. "Bir daha sorma" dediğin projede soru kapanır. Proje kartından tekrar açabilir ya da "GitHub'a hazırla" düğmesiyle istediğin zaman yayınlayabilirsin.
 
 - **Plan onayı:** Genel müdürün planı (kim, ne yapacak, paket kurulacak mı) önce sana gelir. *Onayla*, *Revize iste* (genel müdür notuna göre yeniden planlar) ya da *Reddet* seçebilirsin.
 - **Paket kurulumu** (pip/npm/NuGet) ayrıca işaretlenir. Kutunun işaretini kaldırırsan paket kurulmadan çalışılır.

@@ -18,14 +18,14 @@ export function sahneEkipleri(durum) {
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, h => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[h]));
 
 export const DURUM_YAZI = {
-  sirada: 'Sırada', planlaniyor: 'Planlanıyor', 'onay-bekliyor': 'Onayını bekliyor', onaylandi: 'Onaylandı, sırada',
+  sirada: 'Sırada', planlaniyor: 'Planlanıyor', 'onay-bekliyor': 'Onayını bekliyor', onaylandi: 'Onaylandı, sırada', 'yayin-sorusu': 'Cevabını bekliyor',
   calisiyor: 'Çalışıyor', toplantida: 'Toplantıda', taraniyor: 'Taranıyor', 'yayin-onayi-bekliyor': 'Yayın onayını bekliyor',
   'yayin-onaylandi': 'Yayın sırada', yayinlaniyor: 'Yayınlanıyor', yayinlandi: 'Yayınlandı', engellendi: 'Engellendi',
   bitti: 'Bitti', hata: 'Hata', reddedildi: 'Reddedildi', durduruldu: 'Durduruldu', 'yarida-kaldi': 'Yarıda kaldı', atlandi: 'Atlandı',
 };
-const TUR_YAZI = { is: 'İş', duzeltme: 'Düzeltme', toplanti: 'Liderler toplantısı', yayin: 'GitHub yayını' };
+const TUR_YAZI = { is: 'İş', duzeltme: 'Düzeltme', toplanti: 'Liderler toplantısı', yayin: 'GitHub yayını', 'yayin-sorusu': 'Yayın sorusu' };
 const SURUYOR = new Set(['sirada', 'planlaniyor', 'onaylandi', 'calisiyor', 'toplantida', 'taraniyor', 'yayin-onaylandi', 'yayinlaniyor']);
-const ONAY = new Set(['onay-bekliyor', 'yayin-onayi-bekliyor']);
+const ONAY = new Set(['onay-bekliyor', 'yayin-onayi-bekliyor', 'yayin-sorusu']);
 const saat = iso => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const post = async (url, govde = {}) => {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(govde) });
@@ -121,6 +121,18 @@ async function baslat() {
 
   function onayHtml(g) {
     const ust = `<div class="oge-ust"><span class="tur">${esc(TUR_YAZI[g.tur] ?? g.tur)}</span><span>#${esc(g.id)} · ${esc(projeAdi(g.proje))}</span><span class="durum ${esc(g.durum)}">${esc(DURUM_YAZI[g.durum])}</span></div>`;
+    if (g.durum === 'yayin-sorusu') {
+      const p = projeler.find(x => x.id === g.proje);
+      return `<li class="oge" data-id="${esc(g.id)}">${ust}
+        <p class="plan" style="font-size:14.5px"><b>${esc(g.metin)}</b></p>
+        <label class="alan" style="margin-top:8px"><span>Depo adı${gh.kullanici ? ` (github.com/${esc(gh.kullanici)}/…)` : ''}</span><input type="text" data-alan="repo" value="${esc(p?.github?.repo || g.proje)}"></label>
+        <p class="soluk">"Evet" dersen sadece hazırlık başlar: yayın sorumlusu README ve kurulum bilgisini hazırlar, ofis gizli bilgi taraması yapar. GitHub'a göndermeden önce dosya listesini görüp ayrıca onaylarsın.</p>
+        <div class="butonlar">
+          <button type="button" class="btn onay" data-eylem="onayla">Evet, yayına hazırla</button>
+          <button type="button" class="btn" data-eylem="yayin-hayir">Hayır</button>
+          <button type="button" class="btn tehlike" data-eylem="yayin-asla">Hayır, bu proje için bir daha sorma</button>
+        </div></li>`;
+    }
     if (g.durum === 'yayin-onayi-bekliyor') {
       const y = g.yayin;
       const hazir = gh.giris;
@@ -193,6 +205,7 @@ async function baslat() {
       <div class="oge-ust"><span class="proje-adi" style="color:var(--metin)">${esc(p.ad)}</span><code>projeler/${esc(p.id)}</code>
         ${p.github?.url ? `<a class="etiket yesil" href="${esc(p.github.url)}" target="_blank" rel="noopener">GitHub · ${esc(p.github.gorunurluk === 'public' ? 'açık' : 'gizli')}</a>` : ''}</div>
       ${son ? `<p class="soluk">Son görev #${esc(son.id)}: ${esc(DURUM_YAZI[son.durum] ?? son.durum)}</p>` : ''}
+      <p class="soluk">İş bitince yayın sorusu: <b>${p.yayinSorma ? 'kapalı' : 'açık'}</b> · <a href="#" data-eylem="yayin-sorusu-degistir">${p.yayinSorma ? 'aç' : 'kapat'}</a></p>
       <div class="butonlar">
         <button type="button" class="btn" data-eylem="is-ver">İş emri ver</button>
         <button type="button" class="btn" data-eylem="toplanti">Liderler toplantısı</button>
@@ -246,11 +259,18 @@ async function baslat() {
     try {
       if (eylem === 'onayla') {
         const g = gorevler.get(Number(id));
-        const govde = g.durum === 'yayin-onayi-bekliyor'
+        const govde = g.durum === 'yayin-sorusu'
+          ? { repo: li.querySelector('[data-alan="repo"]').value.trim() }
+          : g.durum === 'yayin-onayi-bekliyor'
           ? { repo: li.querySelector('[data-alan="repo"]').value.trim(), gorunurluk: li.querySelector('[data-alan="gorunurluk"]').value }
           : { paketKurulumu: li.querySelector('[data-alan="paket"]')?.checked ?? undefined };
         if (g.durum === 'yayin-onayi-bekliyor' && govde.gorunurluk === 'public' && !confirm(`"${govde.repo}" HERKESE AÇIK olarak yayınlanacak. Emin misin?`)) return;
         gorevGuncelle(await post(`/api/gorev/${id}/onayla`, govde));
+      } else if (eylem === 'yayin-hayir' || eylem === 'yayin-asla') {
+        gorevGuncelle(await post(`/api/gorev/${id}/reddet`, { birDahaSorma: eylem === 'yayin-asla' }));
+      } else if (eylem === 'yayin-sorusu-degistir') {
+        const p = projeler.find(x => x.id === proje);
+        await post(`/api/proje/${proje}/ayar`, { yayinSorma: !p.yayinSorma });
       } else if (eylem === 'reddet') {
         const not = prompt('Ret nedeni (isteğe bağlı):') ;
         if (not === null) return;

@@ -138,12 +138,13 @@ export function ofisSunucusu({ kok, ayar, kutu, projeler, github = githubVarsayi
         if (m) {
           if (!kutu.bul(m[1])) return hata(res, 404, 'Görev bulunamadı.');
           if (m[2] === 'onayla') return dene(200, () => kutu.onayla(m[1], { gorunurluk: v.gorunurluk, repo: v.repo, paketKurulumu: v.paketKurulumu }));
-          if (m[2] === 'reddet') return dene(200, () => kutu.reddet(m[1], { not: v.not, revize: v.revize === true }));
+          if (m[2] === 'reddet') return dene(200, () => kutu.reddet(m[1], { not: v.not, revize: v.revize === true, birDahaSorma: v.birDahaSorma === true }));
           return gonder(res, 200, { tamam: kutu.durdur(m[1]) });
         }
-        m = yol.match(/^\/api\/proje\/([a-z0-9-]+)\/(toplanti|yayin)$/);
+        m = yol.match(/^\/api\/proje\/([a-z0-9-]+)\/(toplanti|yayin|ayar)$/);
         if (m) {
           if (m[2] === 'toplanti') return dene(201, () => kutu.toplantiBaslat(m[1]));
+          if (m[2] === 'ayar') return dene(200, () => kutu.projeAyari(m[1], { yayinSorma: v.yayinSorma }));
           return dene(201, () => kutu.yayinHazirla(m[1], { repo: v.repo }));
         }
         return hata(res, 404, 'Bulunamadı.');
