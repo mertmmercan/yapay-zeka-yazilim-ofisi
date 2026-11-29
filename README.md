@@ -4,6 +4,16 @@ Kendi bilgisayarında çalışan, 3D ofis görünümlü bir yapay zeka yazılım
 
 İş akışı fikri [kendi-ofisini-kur](https://github.com/yapayzekaofisi/kendi-ofisini-kur) projesinden (MIT) alındı; 3D plaza ofisi bu projeye özeldir.
 
+## Ekran görüntüleri
+
+![3D ofis ve onay bekleyen işler](docs/ekran-goruntuleri/ofis.png)
+
+*Departmanlar ayrı odalarda çalışır. Çalışan kişi masasında hareketlenir. Genel müdürün planı ve "GitHub'a yayınlansın mı?" sorusu sağdaki onay kartlarında seni bekler.*
+
+| Yeni iş emri (dosya ekleriyle) | Projeler ve görevler |
+|---|---|
+| ![Yeni iş emri formu](docs/ekran-goruntuleri/is-emri.png) | ![Projelere göre gruplu görevler](docs/ekran-goruntuleri/projeler.png) |
+
 ## Ekip
 
 | Departman | Çalışanlar |
