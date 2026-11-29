@@ -91,6 +91,64 @@ test('revize: genel müdür patronun notuyla yeniden planlar; ret: hiçbir şey 
   } finally { geri(); o.sil(); }
 });
 
+test('reddedilen iş geri alınınca aynı planla tekrar onaya gelir, kendiliğinden çalışmaz', async () => {
+  const o = geciciOfis();
+  const geri = ortam({ SAHTE_PLAN: PLAN, SAHTE_RAPOR: 'tamam', SAHTE_YAZ: undefined });
+  try {
+    const kutu = kutuKur(o);
+    const g = kutu.olustur({ metin: 'x', yeniProje: 'Geri' });
+    await bosBekle(kutu);
+    const adimlar = JSON.stringify(g.adimlar);
+    kutu.reddet(g.id);
+    assert.throws(() => kutu.geriAl(999), /bulunamadı/);
+    kutu.geriAl(g.id);
+    assert.equal(g.durum, 'onay-bekliyor');
+    assert.equal(JSON.stringify(g.adimlar), adimlar);
+    await bosBekle(kutu);
+    assert.equal(g.durum, 'onay-bekliyor', 'geri alınca çalışmamalı, onay beklemeli');
+    kutu.onayla(g.id);
+    await bosBekle(kutu);
+    assert.equal(g.durum, 'bitti', g.hata);
+    assert.throws(() => kutu.geriAl(g.id), /Sadece reddedilen/);
+  } finally { geri(); o.sil(); }
+});
+
+test('aynı bulgu düzeltmeden sonra yine çıkarsa döngüye girilmez', async () => {
+  const o = geciciOfis();
+  const AYNI = 'x\n```json\n{"bulgular":[{"baslik":"Tarayıcı doğrulaması yapılamadı (izin yok)","detay":"d","ciddiyet":"yuksek","duzeltildi":false}]}\n```';
+  const geri = ortam({ SAHTE_PLAN: PLAN, SAHTE_RAPOR: 'tamam', SAHTE_RAPOR_TESTCI: AYNI, SAHTE_RAPOR_GUVENLIK: 'yok\n```json\n{"bulgular":[]}\n```', SAHTE_YAZ: undefined });
+  try {
+    const kutu = kutuKur(o);
+    const g = kutu.olustur({ metin: 'x', yeniProje: 'Dongu' });
+    await bosBekle(kutu);
+    kutu.onayla(g.id);
+    await bosBekle(kutu);
+    const d = kutu.bul(g.takip[0]);
+    assert.equal(d.tur, 'duzeltme');
+    kutu.onayla(d.id);
+    await bosBekle(kutu);
+    assert.equal(d.durum, 'bitti', d.hata);
+    assert.equal(d.takip, undefined, 'aynı bulgu için ikinci düzeltme açılmamalı (yayın sorusu da gelmemeli)');
+    assert.deepEqual(d.tekrarlayanBulgu, ['Tarayıcı doğrulaması yapılamadı (izin yok)']);
+  } finally { geri(); o.sil(); }
+});
+
+test('test çalışanına ekran görüntüsü aracı ve "doğrulanamadı hata değildir" kuralı verilir', async () => {
+  const o = geciciOfis();
+  const geri = ortam({ ARGS_YAZ: '1' });
+  try {
+    const kutu = kutuKur(o);
+    const g = kutu.olustur({ metin: 'test et', hedef: 'test-muhendisi-1', yeniProje: 'Arac' });
+    await bosBekle(kutu);
+    const tam = fs.readFileSync(path.join(o.kok, g.adimlar[0].raporDosyasi), 'utf8');
+    const { args } = JSON.parse(tam.slice(tam.indexOf('{"args"')).trim());
+    const sistem = args[args.indexOf('--append-system-prompt') + 1];
+    assert.match(sistem, /ekran-goruntusu\.mjs/);
+    assert.match(sistem, /HATA \(bulgu\) DEĞİLDİR/);
+    assert.match(fs.readFileSync(path.join(o.projeler.klasor('arac'), '.gitignore'), 'utf8'), /^\.ekran\/$/m);
+  } finally { geri(); o.sil(); }
+});
+
 test('doğrudan bir çalışana verilen görev plansız çalışır', async () => {
   const o = geciciOfis();
   const geri = ortam({ SAHTE_RAPOR: 'tamam', SAHTE_YAZ: undefined });

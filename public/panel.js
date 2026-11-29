@@ -7,6 +7,7 @@ export function sahneCalisanlari(durum) {
     rol: `${c.ad}${c.lider ? ' · Takım Lideri' : ''}`,
     kisa: c.ad,
     ekip: c.ekip || '',
+    lider: c.lider === true,
   }));
 }
 
@@ -34,12 +35,35 @@ const post = async (url, govde = {}) => {
   return v;
 };
 
-if (typeof document !== 'undefined') baslat();
+// Panelde beklenmeyen bir hata olursa sessizce bozulmak yerine sayfanın üstünde göster.
+function hataGoster(e) {
+  const m = e?.reason ?? e?.error ?? e;
+  const yazi = `${m?.name ?? 'Hata'}: ${m?.message ?? String(m)}${m?.stack ? `\n${String(m.stack).split('\n').slice(1, 3).join('\n')}` : ''}`;
+  let kutu = document.getElementById('panelHata');
+  if (!kutu) {
+    kutu = document.createElement('pre');
+    kutu.id = 'panelHata';
+    kutu.className = 'uyari';
+    kutu.style.whiteSpace = 'pre-wrap';
+    document.body.prepend(kutu);
+  }
+  kutu.textContent = `Panelde bir hata oluştu (sayfayı yenilemeyi dene):\n${yazi}`;
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', hataGoster);
+  window.addEventListener('unhandledrejection', hataGoster);
+}
+
+if (typeof document !== 'undefined') baslat().catch(hataGoster);
 
 async function baslat() {
   const $ = s => document.querySelector(s);
   const gorevler = new Map();
   let D, sahne = null, calisanlar = new Map(), projeler = [], gh = {};
+  // Hangi proje gruplarının açık olduğu tarayıcıda hatırlanır.
+  let acikProjeler;
+  try { acikProjeler = new Set(JSON.parse(localStorage.getItem('ofis.acikProjeler') || '[]')); } catch { acikProjeler = new Set(); }
+  const acikKaydet = () => { try { localStorage.setItem('ofis.acikProjeler', JSON.stringify([...acikProjeler])); } catch {} };
 
   const rozet = (yazi, hal) => { $('#baglanti').textContent = yazi; $('#baglanti').dataset.hal = hal; };
   async function durumuAl() {
@@ -64,13 +88,16 @@ async function baslat() {
     if (grup.children.length) $('#hedef').append(grup);
   }
   for (const l of D.loglar || []) gunlugeEkle(l);
+  const ad = id => calisanlar.get(id)?.ad ?? id;
+  const dep = id => calisanlar.get(id)?.departmanAd ?? '';
+  const projeAdi = id => projeler.find(p => p.id === id)?.ad ?? id;
   projeSecimi();
   hepsiniCiz();
 
   try {
     const { OfisSahnesi } = await import('/ofis3d.js');
     sahne = new OfisSahnesi($('#ofis3d'), {
-      calisanlar: sahneCalisanlari(D), ekipler: sahneEkipleri(D), ofisAdi: D.ofisAdi, mesai: D.mesai, logo: null,
+      calisanlar: sahneCalisanlari(D), ekipler: sahneEkipleri(D), ofisAdi: D.ofisAdi, logo: null,
       secildi: id => { $('#hedef').value = id === 'genel-mudur' ? 'otomatik' : id; $('#metin').focus(); },
     });
     sahne.gecmis(D.gorevler);
@@ -80,9 +107,6 @@ async function baslat() {
     $('#sahneHata').hidden = false;
   }
 
-  const ad = id => calisanlar.get(id)?.ad ?? id;
-  const dep = id => calisanlar.get(id)?.departmanAd ?? '';
-  const projeAdi = id => projeler.find(p => p.id === id)?.ad ?? id;
 
   function projeSecimi() {
     const s = $('#proje');
@@ -179,14 +203,17 @@ async function baslat() {
     if (g.toplanti?.durum === 'bitti') ek.push(`<a class="etiket" href="/api/gorev/${esc(g.id)}/toplanti" target="_blank" rel="noopener">Toplantı tutanağı · sağlık: ${esc(g.toplanti.saglik)}</a>`);
     if (g.yayin?.url) ek.push(`<a class="etiket yesil" href="${esc(g.yayin.url)}" target="_blank" rel="noopener">GitHub'da aç</a>`);
     return `<li class="oge" data-id="${esc(g.id)}">
-      <div class="oge-ust"><span class="tur">${esc(TUR_YAZI[g.tur] ?? g.tur)}</span><span>#${esc(g.id)} · ${esc(projeAdi(g.proje))} · ${esc(saat(g.olustu))}</span><span class="durum ${esc(g.durum)}">${esc(DURUM_YAZI[g.durum] ?? g.durum)}</span></div>
+      <div class="oge-ust"><span class="tur">${esc(TUR_YAZI[g.tur] ?? g.tur)}</span><span>#${esc(g.id)} · ${esc(saat(g.olustu))}</span><span class="durum ${esc(g.durum)}">${esc(DURUM_YAZI[g.durum] ?? g.durum)}</span></div>
       <p class="oge-metin">${esc(g.metin)}</p>
+      ${eklerHtml(g)}
       ${g.plan?.ozet && g.tur !== 'yayin' ? `<p class="plan soluk">Plan: ${esc(g.plan.ozet)}</p>` : ''}
       ${g.tur === 'toplanti' || g.toplanti ? toplantiHtml(g) : ''}
       ${adimlarHtml(g)}
       ${g.durum === 'engellendi' ? taramaHtml(g.yayin?.tarama) : ''}
       ${ek.length ? `<div class="etiketler">${ek.join('')}</div>` : ''}
       ${g.onay?.durum === 'reddedildi' && g.onay.not ? `<p class="soluk">Ret notu: ${esc(g.onay.not)}</p>` : ''}
+      ${g.tekrarlayanBulgu?.length ? `<div class="kutu kirmizi"><b>Aynı bulgular düzeltmeden sonra yine açık.</b> Döngüye girmemek için otomatik düzeltme açılmadı; raporu okuyup karar ver (yeni iş emri ver ya da olduğu gibi bırak).<ul>${g.tekrarlayanBulgu.map(b => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
+      ${g.durum === 'reddedildi' ? '<div class="butonlar"><button type="button" class="btn" data-eylem="geri-al">Reddi geri al (tekrar onayıma getir)</button></div>' : ''}
       ${g.hata ? `<p class="hata-yazi">${esc(g.hata)}</p>` : ''}
       ${SURUYOR.has(g.durum) ? '<div class="butonlar"><button type="button" class="btn tehlike" data-eylem="durdur">Durdur</button></div>' : ''}
     </li>`;
@@ -199,18 +226,45 @@ async function baslat() {
     return `<div class="kutu"><b>Liderler toplantısı</b> ${konusan ? `· ${esc(konusan)}` : ''}${t.ozet ? `<p style="margin:4px 0 0">${esc(t.ozet)}</p>` : ''}</div>`;
   }
 
-  function projeHtml(p) {
-    const son = [...gorevler.values()].filter(g => g.proje === p.id).sort((a, b) => b.id - a.id)[0];
-    return `<li class="oge" data-proje="${esc(p.id)}">
-      <div class="oge-ust"><span class="proje-adi" style="color:var(--metin)">${esc(p.ad)}</span><code>projeler/${esc(p.id)}</code>
-        ${p.github?.url ? `<a class="etiket yesil" href="${esc(p.github.url)}" target="_blank" rel="noopener">GitHub · ${esc(p.github.gorunurluk === 'public' ? 'açık' : 'gizli')}</a>` : ''}</div>
-      ${son ? `<p class="soluk">Son görev #${esc(son.id)}: ${esc(DURUM_YAZI[son.durum] ?? son.durum)}</p>` : ''}
-      <p class="soluk">İş bitince yayın sorusu: <b>${p.yayinSorma ? 'kapalı' : 'açık'}</b> · <a href="#" data-eylem="yayin-sorusu-degistir">${p.yayinSorma ? 'aç' : 'kapat'}</a></p>
-      <div class="butonlar">
-        <button type="button" class="btn" data-eylem="is-ver">İş emri ver</button>
-        <button type="button" class="btn" data-eylem="toplanti">Liderler toplantısı</button>
-        <button type="button" class="btn" data-eylem="yayin">GitHub'a hazırla</button>
-      </div></li>`;
+  const RESIM = /\.(png|jpe?g|gif|webp|bmp)$/i;
+  const boyutYazi = b => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const ekIkon = ad => (RESIM.test(ad) ? '🖼️' : /\.pdf$/i.test(ad) ? '📕' : /\.(docx?|odt|rtf)$/i.test(ad) ? '📘' : /\.(xlsx?|csv|ods|tsv)$/i.test(ad) ? '📗' : /\.pptx?$/i.test(ad) ? '📙' : '📄');
+
+  function eklerHtml(g) {
+    if (!g.ekler?.length) return '';
+    return `<div class="gorev-ekleri">${g.ekler.map((e, i) => `<a href="/api/gorev/${esc(g.id)}/ek/${i}" target="_blank" rel="noopener" title="${esc(e.ad)} · ${esc(boyutYazi(e.boyut))}">${ekIkon(e.ad)} ${esc(e.ad.length > 28 ? `${e.ad.slice(0, 26)}…` : e.ad)}</a>`).join('')}</div>`;
+  }
+
+  // Her proje açılıp kapanabilen bir grup; altında sadece o projenin görevleri (en yenisi üstte).
+  function projeGrupHtml(p, liste) {
+    const pg = liste.filter(g => g.proje === p.id);
+    const suren = pg.filter(g => SURUYOR.has(g.durum)).length;
+    const onay = pg.filter(g => ONAY.has(g.durum)).length;
+    const acikMi = acikProjeler.has(p.id);
+    return `<details class="proje-grup" data-proje="${esc(p.id)}" ${acikMi ? 'open' : ''}>
+      <summary>
+        <span class="proje-adi">${esc(p.ad)}</span>
+        <span class="sayilar">
+          ${onay ? `<span class="etiket amber">${onay} onay</span>` : ''}
+          ${suren ? `<span class="etiket" style="color:var(--mavi)">${suren} sürüyor</span>` : ''}
+          <span class="etiket">${pg.length} görev</span>
+          ${p.github?.url ? '<span class="etiket yesil">GitHub</span>' : ''}
+        </span>
+      </summary>
+      <div class="proje-ic">
+        <div class="proje-arac">
+          <p class="soluk"><code>projeler/${esc(p.id)}</code>
+            ${p.github?.url ? ` · <a href="${esc(p.github.url)}" target="_blank" rel="noopener">GitHub'da aç (${esc(p.github.gorunurluk === 'public' ? 'açık' : 'gizli')})</a>` : ''}</p>
+          <p class="soluk">İş bitince yayın sorusu: <b>${p.yayinSorma ? 'kapalı' : 'açık'}</b> · <a href="#" data-eylem="yayin-sorusu-degistir">${p.yayinSorma ? 'aç' : 'kapat'}</a></p>
+          <div class="butonlar">
+            <button type="button" class="btn" data-eylem="is-ver">Bu projeye iş emri ver</button>
+            <button type="button" class="btn" data-eylem="toplanti">Liderler toplantısı</button>
+            <button type="button" class="btn" data-eylem="yayin">GitHub'a hazırla</button>
+          </div>
+        </div>
+        ${pg.length ? `<ol class="liste">${pg.map(gorevHtml).join('')}</ol>` : '<p class="soluk" style="padding-top:8px">Bu projede henüz görev yok.</p>'}
+      </div>
+    </details>`;
   }
 
   function hepsiniCiz() {
@@ -222,10 +276,19 @@ async function baslat() {
     if (!odak) $('#onayListesi').innerHTML = bekleyen.map(onayHtml).join('');
     $('#onaySayac').textContent = `${bekleyen.length} onay bekliyor`;
     $('#onaySayac').classList.toggle('var', bekleyen.length > 0);
-    const digerleri = liste.filter(g => !ONAY.has(g.durum)).slice(0, 40);
-    $('#gorevYok').hidden = digerleri.length > 0;
-    $('#gorevler').innerHTML = digerleri.map(gorevHtml).join('');
-    $('#projeListesi').innerHTML = projeler.length ? projeler.map(projeHtml).join('') : '<li class="soluk">Henüz proje yok. İlk iş emrinde "+ Yeni proje" seç.</li>';
+    // Onay bekleyenler üstteki kartta; proje gruplarında da durumlarıyla görünürler.
+    const sirali = [...projeler].sort((a, b) => {
+      const son = p => Math.max(0, ...liste.filter(g => g.proje === p.id).map(g => g.id));
+      return son(b) - son(a);
+    });
+    if (!acikProjeler.size && sirali[0]) acikProjeler.add(sirali[0].id);
+    // Klasörü silinmiş projelerin görevleri kaybolmasın: ayrı bir grupta, araç düğmeleri olmadan gösterilir.
+    const bilinen = new Set(projeler.map(p => p.id));
+    const sahipsiz = liste.filter(g => !bilinen.has(g.proje));
+    const digerHtml = sahipsiz.length ? `<details class="proje-grup" data-proje="__diger__" ${acikProjeler.has('__diger__') ? 'open' : ''}>
+      <summary><span class="proje-adi">Diğer (projesi silinmiş)</span><span class="sayilar"><span class="etiket">${sahipsiz.length} görev</span></span></summary>
+      <div class="proje-ic"><ol class="liste">${sahipsiz.map(gorevHtml).join('')}</ol></div></details>` : '';
+    $('#projeGruplari').innerHTML = (sirali.length ? sirali.map(p => projeGrupHtml(p, liste)).join('') : '<p class="soluk">Henüz proje yok. İlk iş emrinde "+ Yeni proje" seç.</p>') + digerHtml;
     $('#githubDurum').innerHTML = gh.yukleniyor ? 'GitHub durumu kontrol ediliyor…'
       : gh.giris ? `GitHub: <b>${esc(gh.kullanici)}</b> olarak bağlı. Yayınlar senin onayınla bu hesaba gider.`
       : gh.kurulu ? 'GitHub CLI kurulu ama giriş yapılmamış: terminalde <code>gh auth login</code> çalıştır, sonra <a href="#" data-eylem="gh-yenile">yenile</a>.'
@@ -280,6 +343,8 @@ async function baslat() {
         if (!not) { li.querySelector('[data-alan="not"]').focus(); return; }
         document.activeElement?.blur();
         gorevGuncelle(await post(`/api/gorev/${id}/reddet`, { not, revize: true }));
+      } else if (eylem === 'geri-al') {
+        gorevGuncelle(await post(`/api/gorev/${id}/geri-al`));
       } else if (eylem === 'durdur') {
         await post(`/api/gorev/${id}/durdur`);
       } else if (eylem === 'toplanti') {
@@ -302,21 +367,95 @@ async function baslat() {
     }
   });
 
+  // Proje grupları açılıp kapandıkça hatırla.
+  $('#projeGruplari').addEventListener('toggle', e => {
+    const d = e.target.closest?.('details[data-proje]');
+    if (!d) return;
+    if (d.open) acikProjeler.add(d.dataset.proje); else acikProjeler.delete(d.dataset.proje);
+    acikKaydet();
+  }, true);
+  $('#proje').addEventListener('change', () => {
+    const v = $('#proje').value;
+    if (v && v !== '__yeni__') { acikProjeler.add(v); acikKaydet(); hepsiniCiz(); }
+  });
+
+  // ---------- Dosya ekleri: seç, sürükle-bırak ya da Ctrl+V ile ekran görüntüsü yapıştır ----------
+  let ekler = []; // { anahtar, ad, boyut, durum: 'yukleniyor' | 'hazir' | 'hata', id, hata, onizleme }
+  let ekSayac = 0;
+  const EN_COK_EK = 10, EN_COK_BOYUT = 25 * 1024 * 1024;
+
+  function ekleriCiz() {
+    $('#ekListesi').innerHTML = ekler.map(e => `<li class="ek-cip ${e.durum === 'hata' ? 'hata' : ''}" title="${esc(e.hata || e.ad)}">
+      ${e.onizleme ? `<img src="${esc(e.onizleme)}" alt="">` : ekIkon(e.ad)}
+      <span>${esc(e.ad)}</span><small>${e.durum === 'yukleniyor' ? 'yükleniyor…' : e.durum === 'hata' ? 'hata' : esc(boyutYazi(e.boyut))}</small>
+      <button type="button" data-ek="${e.anahtar}" aria-label="${esc(e.ad)} ekini kaldır">×</button></li>`).join('');
+  }
+
+  async function ekEkle(dosyalar) {
+    for (const f of dosyalar) {
+      if (ekler.length >= EN_COK_EK) { mesaj(`Bir iş emrine en çok ${EN_COK_EK} dosya eklenebilir.`, true); break; }
+      const ad = f.name && f.name !== 'image.png' ? f.name : `ekran-goruntusu-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      const e = { anahtar: ++ekSayac, ad, boyut: f.size, durum: 'yukleniyor', onizleme: f.type?.startsWith('image/') ? URL.createObjectURL(f) : '' };
+      ekler.push(e);
+      ekleriCiz();
+      if (f.size > EN_COK_BOYUT) { Object.assign(e, { durum: 'hata', hata: 'Dosya 25 MB\'tan büyük.' }); ekleriCiz(); continue; }
+      try {
+        const r = await fetch('/api/ek', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-dosya-adi': encodeURIComponent(ad) }, body: f });
+        const v = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(v.hata || `Sunucu ${r.status} döndü`);
+        Object.assign(e, { durum: 'hazir', id: v.id, ad: v.ad });
+      } catch (err) {
+        Object.assign(e, { durum: 'hata', hata: err.message });
+        mesaj(`${ad}: ${err.message}`, true);
+      }
+      ekleriCiz();
+    }
+  }
+
+  $('#ekButon').addEventListener('click', () => $('#ekSec').click());
+  $('#ekSec').addEventListener('change', () => { ekEkle([...$('#ekSec').files]); $('#ekSec').value = ''; });
+  $('#ekListesi').addEventListener('click', e => {
+    const b = e.target.closest('button[data-ek]');
+    if (!b) return;
+    const k = Number(b.dataset.ek);
+    const ek = ekler.find(x => x.anahtar === k);
+    if (ek?.onizleme) URL.revokeObjectURL(ek.onizleme);
+    ekler = ekler.filter(x => x.anahtar !== k);
+    ekleriCiz();
+  });
+  const alan = $('#gorevFormu');
+  for (const t of ['dragenter', 'dragover']) alan.addEventListener(t, e => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); $('#ekAlani').classList.add('surukleniyor'); } });
+  for (const t of ['dragleave', 'drop']) alan.addEventListener(t, e => { if (t === 'dragleave' && alan.contains(e.relatedTarget)) return; $('#ekAlani').classList.remove('surukleniyor'); });
+  alan.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); ekEkle([...e.dataTransfer.files]); } });
+  // Ekran görüntüsünü panoya alıp (Win+Shift+S) iş emri formunda Ctrl+V ile yapıştırma.
+  alan.addEventListener('paste', e => {
+    const dosyalar = [...(e.clipboardData?.files ?? [])];
+    if (dosyalar.length) { e.preventDefault(); ekEkle(dosyalar); }
+  });
+
   const mesaj = (yazi, hata = false) => { $('#formMesaj').textContent = yazi; $('#formMesaj').classList.toggle('hata', hata); };
   $('#gorevFormu').addEventListener('submit', async e => {
     e.preventDefault();
     const metin = $('#metin').value.trim();
-    if (!metin) return;
+    if (ekler.some(x => x.durum === 'yukleniyor')) { mesaj('Dosyalar hâlâ yükleniyor, birazdan tekrar dene.', true); return; }
+    if (ekler.some(x => x.durum === 'hata')) { mesaj('Yüklenemeyen dosyaları (kırmızı) kaldırıp tekrar dene.', true); return; }
+    const ekIdleri = ekler.map(x => x.id);
+    if (!metin && !ekIdleri.length) { mesaj('İş emrini yaz ya da dosya ekle.', true); $('#metin').focus(); return; }
     const yeni = $('#proje').value === '__yeni__';
     if (yeni && !$('#yeniProje').value.trim()) { mesaj('Yeni projenin adını yaz.', true); $('#yeniProje').focus(); return; }
     $('#gonder').disabled = true;
     mesaj('');
     try {
-      const v = await post('/api/gorev', { metin, hedef: $('#hedef').value, proje: yeni ? undefined : $('#proje').value, yeniProje: yeni ? $('#yeniProje').value.trim() : undefined });
+      const v = await post('/api/gorev', { metin, hedef: $('#hedef').value, proje: yeni ? undefined : $('#proje').value, yeniProje: yeni ? $('#yeniProje').value.trim() : undefined, ekler: ekIdleri });
       gorevGuncelle(v);
+      acikProjeler.add(v.proje);
+      acikKaydet();
       if (yeni) { projeler = (await durumuAl()).projeler; projeSecimi(); $('#proje').value = v.proje; $('#yeniProjeAlan').hidden = true; $('#yeniProje').value = ''; }
       hepsiniCiz();
       $('#metin').value = '';
+      for (const x of ekler) if (x.onizleme) URL.revokeObjectURL(x.onizleme);
+      ekler = [];
+      ekleriCiz();
       mesaj(v.hedef === 'otomatik' ? `İş emri #${v.id} genel müdüre gitti. Plan hazır olunca onayına gelecek.` : `Görev #${v.id} doğrudan ${ad(v.hedef)} çalışanına verildi.`);
     } catch (err) {
       mesaj(err.message, true);

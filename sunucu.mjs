@@ -11,6 +11,7 @@ import { GorevKutusu } from './lib/gorevler.mjs';
 import { Projeler } from './lib/projeler.mjs';
 import { dosyaAdiTara } from './lib/gizlilik.mjs';
 import * as githubVarsayilan from './lib/github.mjs';
+import { EkDeposu, EN_COK_BOYUT, TURLER } from './lib/ekler.mjs';
 import { kur } from './kur.mjs';
 
 const BURADA = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,6 @@ export const STATIK = {
   '/panel.js': ['panel.js', JS],
   '/ofis3d.js': ['ofis3d.js', JS],
   '/ofis3d.css': ['ofis3d.css', 'text/css; charset=utf-8'],
-  '/ofis-mesai.js': ['ofis-mesai.js', JS],
   '/vendor/three.module.min.js': ['vendor/three.module.min.js', JS],
   '/vendor/OrbitControls.js': ['vendor/OrbitControls.js', JS],
 };
@@ -60,17 +60,21 @@ export function izinliMi(req, ayar) {
   return '';
 }
 
-function govdeOku(req) {
+function govdeOku(req, sinir = EN_COK_GOVDE, ham = false) {
   return new Promise(ok => {
     let boyut = 0, buyuk = false;
     const parcalar = [];
     req.on('data', p => {
       boyut += p.length;
-      if (boyut > EN_COK_GOVDE) buyuk = true;
+      if (boyut > sinir) buyuk = true;
       else parcalar.push(p);
     });
-    req.on('end', () => ok(buyuk ? { buyuk } : { metin: Buffer.concat(parcalar).toString('utf8') }));
-    req.on('error', () => ok({ buyuk: false, metin: '' }));
+    req.on('end', () => {
+      if (buyuk) return ok({ buyuk });
+      const buf = Buffer.concat(parcalar);
+      ok(ham ? { buf } : { metin: buf.toString('utf8') });
+    });
+    req.on('error', () => ok({ buyuk: false, metin: '', buf: Buffer.alloc(0) }));
   });
 }
 
@@ -94,11 +98,11 @@ export function ofisSunucusu({ kok, ayar, kutu, projeler, github = githubVarsayi
   ghYenile();
 
   const durum = () => ({
-    ofisAdi: ayar.ofisAdi, patron: ayar.patron, mesai: ayar.mesai, kodCalistirma: ayar.kodCalistirma, varsayilanGorunurluk: ayar.github.gorunurluk,
+    ofisAdi: ayar.ofisAdi, patron: ayar.patron, kodCalistirma: ayar.kodCalistirma, varsayilanGorunurluk: ayar.github.gorunurluk,
     departmanlar: ayar.departmanlar,
     calisanlar: [GENEL_MUDUR, ...ayar.calisanlar],
     durumlar: kutu.durumlar(),
-    gorevler: kutu.liste().slice(0, 60),
+    gorevler: kutu.liste().slice(0, 250),
     loglar: kutu.loglar.slice(-40),
     projeler: projeler.liste(),
     claude: { bulundu: dosyaVar(kutu.claudeYolu) },
@@ -123,6 +127,18 @@ export function ofisSunucusu({ kok, ayar, kutu, projeler, github = githubVarsayi
         return;
       }
 
+      // Dosya eki yükleme: gövde dosyanın kendisidir, adı x-dosya-adi başlığındadır.
+      if (req.method === 'POST' && yol === '/api/ek') {
+        if (!kutu.ekDeposu) return hata(res, 404, 'Dosya eki desteklenmiyor.');
+        if (!/^application\/octet-stream\b/i.test(req.headers['content-type'] ?? '')) return hata(res, 415, 'Dosya application/octet-stream olarak gönderilmeli.');
+        if (Number(req.headers['content-length'] ?? 0) > EN_COK_BOYUT) return hata(res, 413, `Dosya en çok ${EN_COK_BOYUT / 1024 / 1024} MB olabilir.`);
+        const g = await govdeOku(req, EN_COK_BOYUT, true);
+        if (g.buyuk) return hata(res, 413, `Dosya en çok ${EN_COK_BOYUT / 1024 / 1024} MB olabilir.`);
+        let ad = '';
+        try { ad = decodeURIComponent(String(req.headers['x-dosya-adi'] ?? '')); } catch {}
+        try { return gonder(res, 201, kutu.ekDeposu.kaydet(ad, g.buf)); } catch (e) { return hata(res, 400, e.message); }
+      }
+
       if (req.method === 'POST' && yol.startsWith('/api/')) {
         if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return hata(res, 415, 'İstek application/json olmalı.');
         const govde = await govdeOku(req);
@@ -132,11 +148,12 @@ export function ofisSunucusu({ kok, ayar, kutu, projeler, github = githubVarsayi
         if (!v || typeof v !== 'object') v = {};
         const dene = (kod, f) => { try { const s = f(); yayinla('projeler', projeler.liste()); return gonder(res, kod, s); } catch (e) { return hata(res, 400, e.message); } };
 
-        if (yol === '/api/gorev') return dene(201, () => kutu.olustur({ metin: v.metin, hedef: v.hedef, proje: v.proje, yeniProje: v.yeniProje }));
+        if (yol === '/api/gorev') return dene(201, () => kutu.olustur({ metin: v.metin, hedef: v.hedef, proje: v.proje, yeniProje: v.yeniProje, ekler: v.ekler }));
         if (yol === '/api/github/yenile') return gonder(res, 200, await ghYenile());
-        let m = yol.match(/^\/api\/gorev\/(\d+)\/(onayla|reddet|durdur)$/);
+        let m = yol.match(/^\/api\/gorev\/(\d+)\/(onayla|reddet|durdur|geri-al)$/);
         if (m) {
           if (!kutu.bul(m[1])) return hata(res, 404, 'Görev bulunamadı.');
+          if (m[2] === 'geri-al') return dene(200, () => kutu.geriAl(m[1]));
           if (m[2] === 'onayla') return dene(200, () => kutu.onayla(m[1], { gorunurluk: v.gorunurluk, repo: v.repo, paketKurulumu: v.paketKurulumu }));
           if (m[2] === 'reddet') return dene(200, () => kutu.reddet(m[1], { not: v.not, revize: v.revize === true, birDahaSorma: v.birDahaSorma === true }));
           return gonder(res, 200, { tamam: kutu.durdur(m[1]) });
@@ -161,6 +178,24 @@ export function ofisSunucusu({ kok, ayar, kutu, projeler, github = githubVarsayi
           const tam = rel ? path.resolve(kok, rel) : '';
           if (!tam.startsWith(raporKoku) || !dosyaVar(tam)) return hata(res, 404, 'Rapor bulunamadı.');
           return gonder(res, 200, fs.readFileSync(tam), 'text/plain; charset=utf-8');
+        }
+
+        // Patronun eklediği dosya: sadece görevin kendi ek listesindekiler, proje klasöründen.
+        m = yol.match(/^\/api\/gorev\/(\d+)\/ek\/(\d+)$/);
+        if (m) {
+          const g = kutu.bul(m[1]);
+          const ek = g?.ekler?.[Number(m[2])];
+          const klasor = g ? path.resolve(projeler.klasor(g.proje), '.ofis-ekler') + path.sep : '';
+          const tam = ek ? path.resolve(projeler.klasor(g.proje), ...ek.yol.split('/')) : '';
+          if (!tam || !tam.startsWith(klasor) || !dosyaVar(tam)) return hata(res, 404, 'Dosya bulunamadı.');
+          const uz = path.extname(tam).slice(1).toLowerCase();
+          const tur = TURLER[uz];
+          res.writeHead(200, {
+            'content-type': tur ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
+            'content-disposition': `${tur ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(ek.ad)}`,
+            'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+          });
+          return fs.createReadStream(tam).pipe(res);
         }
 
         // Yayına gidecek dosyanın içeriği: tam olarak onaylanacak commit'ten okunur. Yasak dosyalar gösterilmez.
@@ -209,7 +244,7 @@ function baslat() {
   if (!ghYolu) console.warn('Bilgi: GitHub CLI (gh) bulunamadı. GitHub\'a yayın için gerekli: winget install GitHub.cli, sonra gh auth login.');
 
   const projeler = new Projeler({ kok, veriDosyasi: path.join(kok, 'veri', 'projeler.json') });
-  const kutu = new GorevKutusu({ kok, ayar, projeler, claudeYolu, ghYolu, veriDosyasi: path.join(kok, 'veri', 'gorevler.json') });
+  const kutu = new GorevKutusu({ kok, ayar, projeler, claudeYolu, ghYolu, veriDosyasi: path.join(kok, 'veri', 'gorevler.json'), ekDeposu: new EkDeposu({ kok }) });
   const sunucu = ofisSunucusu({ kok, ayar, kutu, projeler, ghYolu });
   sunucu.on('error', e => {
     if (e.code === 'EADDRINUSE') console.error(`${ayar.port} portu dolu: ofis.ayar.json'da port'u değiştir ya da açık olan ofisi kapat.`);

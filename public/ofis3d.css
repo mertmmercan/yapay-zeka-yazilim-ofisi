@@ -1,46 +1,68 @@
-/* 3D ofis görünümünün (ofis3d.js) etiket, oda adı, lejant ve ipucu stilleri.
- * Sayfa şu renk değişkenlerini tanımlar: --metin, --soluk, --vurgu, --etiket-zemin.
- * Kabın (.ofis3d) boyu ve zemini sayfaya aittir. */
+/* Plaza ofisi (ofis3d.js): isim etiketleri, balonlar, lejant ve görünüm düğmesi.
+ * Sayfa şu renk değişkenlerini tanımlar: --metin, --soluk, --etiket-zemin, --kart, --cizgi. */
 
 .ofis3d canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .ofis3d-etiketler { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.ofis3d-etiket, .ofis3d-oda { position: absolute; left: 0; top: 0; will-change: transform; }
-.ofis3d-etiket { pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0;
-  margin: 0; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid rgba(0,0,0,.06); background: var(--etiket-zemin);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  color: var(--metin); font-size: 11.5px; line-height: 1.3; white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.07); cursor: pointer; text-align: left; }
-.ofis3d-etiket:has(span:not([hidden])) { border-radius: 10px; padding: 4px 10px 4px 8px; }
-.ofis3d-etiket.sakla { opacity: 0; pointer-events: none; }
-.ofis3d-etiket.uyuyor:not(.sakla) { opacity: .74; } /* yatakhanede uyuyor */
-.ofis3d-etiketler[data-kompakt="1"] .ofis3d-etiket { font-size: 10px; padding: 2px 7px 2px 6px; }
-.ofis3d-etiketler[data-kompakt="1"] .ofis3d-etiket span { display: none; }
-.ofis3d-etiket:hover { border-color: var(--vurgu); }
-.ofis3d-etiket:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
-.ofis3d-etiket b { font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.ofis3d-etiket b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b8ab98; flex: none; }
-.ofis3d-etiket[data-durum="calisiyor"] b::before { background: #4da3ff; box-shadow: 0 0 0 3px rgba(77,163,255,.25); }
-.ofis3d-etiket[data-durum="dusunuyor"] b::before,
-.ofis3d-etiket[data-durum="planlaniyor"] b::before { background: #f2b33d; box-shadow: 0 0 0 3px rgba(242,179,61,.25); }
-.ofis3d-etiket[data-durum="bitti"] b::before { background: #4cc26a; }
-.ofis3d-etiket[data-durum="hata"] b::before { background: #ef5b4c; }
-.ofis3d-etiket span { color: var(--soluk); font-size: 11px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; padding-left: 13px; }
-.ofis3d-etiket .duygu { position: absolute; right: -13px; top: -19px; width: 27px; height: 27px; display: grid; place-items: center;
-  font-size: 16px; font-style: normal; line-height: 1; border-radius: 50%; background: var(--etiket-zemin); border: 1px solid rgba(0,0,0,.06);
-  box-shadow: 0 2px 8px rgba(0,0,0,.16); opacity: 0; transform: scale(.3) translateY(6px); pointer-events: none;
-  transition: opacity .2s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
-.ofis3d-etiket .duygu.acik { opacity: 1; transform: none; }
-.ofis3d-etiketler[data-kompakt="1"] .ofis3d-etiket .duygu { width: 21px; height: 21px; font-size: 12.5px; right: -10px; top: -15px; }
-@media (prefers-reduced-motion: reduce) { .ofis3d-etiket .duygu { transition: opacity .2s; transform: none; } }
-.ofis3d-oda { display: flex; align-items: center; gap: 7px; color: var(--metin); font-size: 10.5px; font-weight: 700; letter-spacing: .1em;
-  text-transform: uppercase; padding: 3px 9px 3px 7px; border-radius: 6px; white-space: nowrap; background: var(--etiket-zemin);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-.ofis3d-oda::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--oda-renk, #999); flex: none; }
-.ofis3d-ipucu, .ofis3d-lejant { position: absolute; bottom: 10px; font-size: 11px; color: var(--soluk); pointer-events: none;
-  background: var(--etiket-zemin); padding: 3px 9px; border-radius: 7px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.ofis3d-ipucu { right: 10px; }
-.ofis3d-lejant { left: 10px; display: flex; gap: 11px; }
-.ofis3d-lejant span { display: inline-flex; align-items: center; gap: 5px; }
-.ofis3d-lejant i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-@media (max-width: 900px) { .ofis3d-ipucu { display: none; } }
-@media (max-width: 600px) { .ofis3d-lejant { gap: 8px; font-size: 10.5px; left: 8px; bottom: 8px; } }
+
+.ofis3d-etiket {
+  position: absolute; left: 0; top: 0; will-change: transform; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 0; border: 0; background: none; font: inherit; color: var(--metin); cursor: pointer;
+}
+.o3-ad {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+  background: var(--etiket-zemin); border: 1px solid color-mix(in srgb, var(--renk) 45%, transparent);
+  box-shadow: 0 2px 8px rgba(0,0,0,.12); backdrop-filter: blur(6px);
+}
+.o3-ad i { width: 7px; height: 7px; border-radius: 50%; background: var(--renk); flex: none; }
+.o3-ad b { font-size: 9.5px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: #c8a24a; color: #1b1404; text-transform: uppercase; letter-spacing: .04em; }
+.o3-akt {
+  display: none; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px 8px; border-radius: 7px; font-size: 10.5px; color: #fff; background: #3b82f6;
+}
+.ofis3d-etiket.aktif .o3-akt { display: block; }
+.ofis3d-etiket[data-durum="calisiyor"] .o3-ad i { background: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+.ofis3d-etiket[data-durum="dusunuyor"] .o3-ad i { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
+.ofis3d-etiket[data-durum="dusunuyor"] .o3-akt { background: #b45309; }
+.ofis3d-etiket[data-durum="bitti"] .o3-ad i { background: #22c55e; }
+.ofis3d-etiket[data-durum="bitti"] .o3-akt { background: #15803d; }
+.ofis3d-etiket[data-durum="hata"] .o3-ad i { background: #ef4444; }
+.ofis3d-etiket[data-durum="hata"] .o3-akt { background: #b91c1c; }
+.ofis3d-etiket.secili .o3-ad { outline: 2px solid var(--renk); outline-offset: 1px; }
+.ofis3d-etiket:hover .o3-ad { border-color: var(--renk); }
+
+.o3-balon {
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+  background: var(--kart, #fff); color: var(--metin); border: 1px solid var(--cizgi, #ddd); box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  animation: o3-balon 2.8s ease forwards;
+}
+@keyframes o3-balon { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+
+.ofis3d-hud {
+  position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; pointer-events: none;
+  padding: 8px 12px; border-radius: 12px; background: var(--etiket-zemin); border: 1px solid var(--cizgi, transparent);
+  font-size: 12px; color: var(--soluk); backdrop-filter: blur(8px);
+}
+.o3-lejant { display: flex; gap: 12px; flex-wrap: wrap; }
+.o3-lejant span { display: inline-flex; align-items: center; gap: 5px; }
+.o3-lejant i { width: 8px; height: 8px; border-radius: 50%; }
+.o3-lejant [data-durum="calisiyor"] i { background: #3b82f6; }
+.o3-lejant [data-durum="dusunuyor"] i { background: #f59e0b; }
+.o3-lejant [data-durum="bitti"] i { background: #22c55e; }
+.o3-lejant [data-durum="hata"] i { background: #ef4444; }
+.o3-sayac span { color: var(--metin); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.o3-sifirla {
+  position: absolute; right: 12px; top: 12px; padding: 6px 11px; border-radius: 9px; font-size: 12.5px; cursor: pointer;
+  background: var(--etiket-zemin); border: 1px solid var(--cizgi, transparent); color: var(--metin); backdrop-filter: blur(8px);
+}
+.o3-sifirla:hover { border-color: var(--metin); }
+
+@media (prefers-reduced-motion: reduce) { .o3-balon { animation: none; } }
+
+/* Uzun adlar kısaltılır; üzerine gelince ya da seçilince tamamı görünür ve öne çıkar. */
+.o3-ad em { font-style: normal; max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
+.ofis3d-etiket:hover, .ofis3d-etiket.secili { z-index: 2; }
+.ofis3d-etiket:hover .o3-ad em, .ofis3d-etiket.secili .o3-ad em { max-width: none; }

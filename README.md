@@ -2,7 +2,7 @@
 
 Kendi bilgisayarında çalışan, 3D ofis görünümlü bir yapay zeka yazılım ekibi. İş emrini sen yazarsın, **Genel Müdür** işi departmanlara dağıtır, **son onay her zaman sendedir**.
 
-[kendi-ofisini-kur](https://github.com/yapayzekaofisi/kendi-ofisini-kur) projesinin mantığı ve 3D ofisi üzerine kuruldu (MIT).
+İş akışı fikri [kendi-ofisini-kur](https://github.com/yapayzekaofisi/kendi-ofisini-kur) projesinden (MIT) alındı; 3D plaza ofisi bu projeye özeldir.
 
 ## Ekip
 
@@ -36,6 +36,10 @@ GitHub yayını: Yayın Sorumlusu README/kurulum hazırlar → ofis gizli bilgi 
 - **Plan onayı:** Genel müdürün planı (kim, ne yapacak, paket kurulacak mı) önce sana gelir. *Onayla*, *Revize iste* (genel müdür notuna göre yeniden planlar) ya da *Reddet* seçebilirsin.
 - **Paket kurulumu** (pip/npm/NuGet) ayrıca işaretlenir. Kutunun işaretini kaldırırsan paket kurulmadan çalışılır.
 - **Doğrudan görev:** "Kim yapsın" listesinden bir çalışan seçersen görev plansız ve doğrudan ona gider. Bunu sen verdiğin için ayrıca onay istenmez.
+- **Dosya ekleri:** İş emrine resim, PDF, Word, Excel, PowerPoint, metin ya da kod dosyası ekleyebilirsin (düğmeyle, sürükle-bırakla ya da `Win+Shift+S` ile aldığın ekran görüntüsünü `Ctrl+V` ile yapıştırarak). En çok 10 dosya ekleyebilirsin, her biri en çok 25 MB olabilir. Ekler projenin `.ofis-ekler/` klasörüne konur. Bu klasör `.gitignore`'dadır, yani ekler **asla GitHub'a gitmez**. Word, Excel ve PowerPoint dosyalarının metni çıkarılıp çalışanlara verilir.
+- **Reddi geri al:** Yanlışlıkla reddettiğin bir iş, plan ya da yayın sorusu, görevin altındaki "Reddi geri al" düğmesiyle aynı haliyle tekrar onayına gelir. Kendiliğinden çalışmaz.
+- **Döngü koruması:** Bir düzeltme işinden sonra aynı bulgular yine açık kalırsa ofis yeni düzeltme işi açmaz. Bulguları görevde gösterir ve kararı sana bırakır.
+- **Test ekibi tarayıcıda görür:** Test ve yayın çalışanları web arayüzlerinin ekran görüntüsünü bilgisayardaki Edge/Chrome ile görünmez bir pencerede alıp kontrol eder (`araclar/ekran-goruntusu.mjs`). Bu araç senin tarayıcı profiline dokunmaz. Görüntüler `.ekran/` klasörüne yazılır ve GitHub'a gitmez.
 - **Projeler** `projeler/<proje>/` altındadır. Her biri kendi git deposudur ve her adım ayrı bir commit olarak kaydedilir. Bir değişikliği geri almak istersen `git log` ile commit'i bulup `git revert` yapabilirsin.
 - **Raporlar** `raporlar/<proje>/gorev-<no>/` altındadır, panelde "Rapor" bağlantısıyla açılır.
 
@@ -50,12 +54,28 @@ GitHub yayını: Yayın Sorumlusu README/kurulum hazırlar → ofis gizli bilgi 
 
 > **Dürüst not:** Yazılım ve test çalışanları kodu çalıştırıp test edebilir (`python`, `pytest`, `dotnet`, `node`, `npm test`). Çalışan kod bilgisayarında senin kullanıcı yetkinle çalışır. Bu yüzden planlar önce onayına gelir. İstersen `ofis.ayar.json` içinde `"kodCalistirma": false` yaparak kod çalıştırmayı tamamen kapatabilirsin.
 
+## Kurulum
+
+Gerekenler:
+
+- [Node.js](https://nodejs.org) 20 ya da üstü. Ek paket kurulmaz, `npm install` gerekmez.
+- Claude Code, kendi Claude hesabınla giriş yapılmış olarak:
+  ```powershell
+  npm install -g @anthropic-ai/claude-code
+  claude   # ilk açılışta tarayıcıdan kendi hesabınla giriş yap, sonra çık
+  ```
+  Ofis her kullanıcının kendi Claude aboneliğiyle çalışır. Depoda hiçbir anahtar ya da hesap bilgisi yoktur; ortamdaki API anahtarları da çalışanlara geçmez.
+- İsteğe bağlı: GitHub'a yayın için GitHub CLI (aşağıda).
+
 ## Çalıştırma
 
 ```powershell
-cd C:\Users\mertm\projects\yazilim-ofisi
+git clone <bu deponun adresi> yazilim-ofisi
+cd yazilim-ofisi
 npm start
 ```
+
+İlk açılışta `calisanlar/` altındaki iş tanımları, `projeler/`, `raporlar/` ve `veri/` klasörleri senin bilgisayarında oluşturulur. Bu klasörler `.gitignore`'dadır; projelerin, görevlerin ve eklerin depoya hiç girmez.
 
 Tarayıcıda **http://127.0.0.1:4800** adresini aç. Ofisi kapatmak için terminalde `Ctrl+C`. Testleri çalıştırmak için `npm test` yazabilirsin.
 
@@ -79,6 +99,5 @@ Sonra ofisi yeniden başlat. Panelde "GitHub: <kullanıcı> olarak bağlı" yaza
 | `calisanlar[].yetki` | `gelistirici`, `testci`, `guvenlik`, `yayinci`: çalışanın hangi araçları kullanabileceğini belirler. |
 | `calisanlar[].lider` | Takım lideri. Her departmanda en çok bir tane olabilir. |
 | `calisanlar[].web` | İnternette arama ve sayfa okuma izni (varsayılan olarak sadece Güvenlik Lideri'nde açık, CVE araştırması için). |
-| `mesai` | Örneğin `{"baslangic":"09:00","bitis":"18:00"}`. Mesai dışında boştaki çalışanlar 3D ofiste dinlenmeye gider. |
 
 Görevler sırayla, tek tek çalışır ve her biri Claude aboneliğinin limitinden kullanır.

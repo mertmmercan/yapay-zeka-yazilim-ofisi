@@ -24,6 +24,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body { background: var(--zemin); color: var(--metin); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
   button, select, textarea, input { font: inherit; color: inherit; }
@@ -111,6 +112,39 @@
   .revize { margin-top: 8px; }
   .revize textarea { min-height: 70px; }
 
+  /* Dosya ekleri */
+  .ek-alani { margin: 0 0 12px; padding: 10px; border: 1px dashed var(--cizgi); border-radius: 10px; transition: border-color .15s, background .15s; }
+  .ek-alani.surukleniyor { border-color: var(--vurgu); background: var(--vurgu-zemin); }
+  .ek-ust { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ek-ust .soluk { font-size: 12.5px; }
+  kbd { font: 11px ui-monospace, Consolas, monospace; padding: 1px 5px; border: 1px solid var(--cizgi); border-bottom-width: 2px; border-radius: 4px; background: var(--kart); }
+  .ek-listesi { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ek-listesi:not(:empty) { margin-top: 8px; }
+  .ek-cip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px 3px 8px; border-radius: 8px; background: var(--zemin); border: 1px solid var(--cizgi); font-size: 12.5px; }
+  .ek-cip img { width: 26px; height: 26px; object-fit: cover; border-radius: 4px; }
+  .ek-cip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
+  .ek-cip small { color: var(--soluk); }
+  .ek-cip.hata { border-color: var(--kirmizi); color: var(--kirmizi); }
+  .ek-cip button { border: 0; background: none; cursor: pointer; padding: 0 4px; font-size: 15px; color: var(--soluk); line-height: 1; }
+  .ek-cip button:hover { color: var(--kirmizi); }
+  .gorev-ekleri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .gorev-ekleri a { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--cizgi); text-decoration: none; color: var(--metin); }
+  .gorev-ekleri a:hover { border-color: var(--vurgu); }
+
+  /* Projelere göre gruplu görevler */
+  .proje-gruplari { display: grid; gap: 10px; }
+  .proje-grup { border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kart); overflow: hidden; }
+  .proje-grup[open] { border-color: color-mix(in srgb, var(--vurgu) 45%, var(--cizgi)); }
+  .proje-grup > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 11px 12px; background: var(--zemin); }
+  .proje-grup > summary::-webkit-details-marker { display: none; }
+  .proje-grup > summary::before { content: "▸"; color: var(--soluk); transition: transform .15s; }
+  .proje-grup[open] > summary::before { transform: rotate(90deg); }
+  .proje-grup .proje-adi { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .proje-grup .sayilar { margin-left: auto; display: flex; gap: 5px; flex: none; }
+  .proje-ic { padding: 4px 12px 10px; }
+  .proje-ic .proje-arac { padding: 8px 0 6px; border-bottom: 1px solid var(--cizgi); }
+  .proje-ic .liste .oge:first-child { border-top: 0; }
+
   @media (max-width: 1000px) {
     .duzen { grid-template-columns: 1fr; padding: 12px 16px 24px; }
     .sahne-kap { position: static; }
@@ -155,22 +189,24 @@
         <select id="hedef"><option value="otomatik">Genel müdür planlasın (önerilen)</option></select>
       </label>
       <label class="alan"><span>İş emri</span>
-        <textarea id="metin" maxlength="20000" required placeholder="Örnek: Python ve FastAPI ile bir stok takip API'si yaz. Ürün ekleme, güncelleme, listeleme olsun; veritabanı SQLite. Testleri yazılsın, güvenlik incelemesi yapılsın."></textarea>
+        <textarea id="metin" maxlength="20000" placeholder="Örnek: Python ve FastAPI ile bir stok takip API'si yaz. Ürün ekleme, güncelleme, listeleme olsun; veritabanı SQLite. Testleri yazılsın, güvenlik incelemesi yapılsın."></textarea>
       </label>
+      <div id="ekAlani" class="ek-alani">
+        <input id="ekSec" type="file" multiple hidden>
+        <div class="ek-ust">
+          <button type="button" class="btn" id="ekButon">📎 Dosya ekle</button>
+          <span class="soluk">ya da buraya sürükle · ekran görüntüsünü <kbd>Ctrl</kbd>+<kbd>V</kbd> ile yapıştır</span>
+        </div>
+        <ul id="ekListesi" class="ek-listesi"></ul>
+      </div>
       <button id="gonder" class="ana" type="submit">İş emrini ver</button>
       <p id="formMesaj" class="form-mesaj" role="status"></p>
     </form>
 
     <section class="kart" aria-labelledby="projeBaslik">
-      <h2 id="projeBaslik">Projeler</h2>
+      <h2 id="projeBaslik">Projeler ve görevler</h2>
       <p id="githubDurum" class="soluk"></p>
-      <ol id="projeListesi" class="liste"></ol>
-    </section>
-
-    <section class="kart" aria-labelledby="gorevBaslik">
-      <h2 id="gorevBaslik">Görevler</h2>
-      <p id="gorevYok" class="soluk">Henüz görev yok.</p>
-      <ol id="gorevler" class="liste"></ol>
+      <div id="projeGruplari" class="proje-gruplari"></div>
     </section>
 
     <section class="kart" aria-labelledby="gunlukBaslik">

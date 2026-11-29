@@ -6,7 +6,6 @@
   "model": "sonnet",
   "genelMudurModel": "opus",
   "kodCalistirma": true,
-  "mesai": null,
   "github": { "gorunurluk": "private" },
   "departmanlar": [
     { "id": "yazilim", "ad": "Yazılım Departmanı" },

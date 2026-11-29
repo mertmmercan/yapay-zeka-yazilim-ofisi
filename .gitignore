@@ -5,3 +5,6 @@ veri/
 node_modules/
 .env
 .env.*
+
+# Ekran görüntüsü denemeleri
+.ekran/
